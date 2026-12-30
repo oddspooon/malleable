@@ -1,0 +1,32 @@
+# The checks in scripts/check. No secrets, no API key and no language model: the tests use a stand-in for the model and local servers.
+# The only network is GitHub's setup and pip.
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  check:
+    # The runner is a personal machine. It never runs code from a fork or from Dependabot, and it stops if this repo becomes public.
+    if: ${{ github.event.repository.private && (github.event_name != 'pull_request' || (github.event.pull_request.head.repo.full_name == github.repository && github.actor != 'dependabot[bot]')) }}
+    runs-on: [self-hosted, mini]
+    timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        part: [lint, test, install]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Set up Python 3.13
+        run: |
+          export PATH="$HOME/.local/bin:/opt/homebrew/bin:$PATH"
+          uv python install 3.13
+          uv venv --python 3.13 "$RUNNER_TEMP/venv"
+          echo "$RUNNER_TEMP/venv/bin" >> "$GITHUB_PATH"
+          VIRTUAL_ENV="$RUNNER_TEMP/venv" uv pip install -e . --group dev
+          "$RUNNER_TEMP/venv/bin/python" --version
+      - run: scripts/check ${{ matrix.part }}

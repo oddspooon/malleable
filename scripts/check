@@ -1,0 +1,28 @@
+#!/bin/bash
+# The checks CI runs. scripts/check runs them all; scripts/check lint|test|install runs one.
+#   PYTHON=path  the Python that has the package and its dev group installed (default: python3)
+#   JOBS=n       test processes (default: 4)
+set -euo pipefail
+cd "$(dirname "$0")/.."
+export PYTHONDONTWRITEBYTECODE=1
+PYTHON="${PYTHON:-python3}"
+
+lint() {
+  "$PYTHON" -m ruff check .
+  "$PYTHON" -m mypy
+}
+tests() {
+  PATH="$(dirname "$("$PYTHON" -c 'import sys; print(sys.executable)')"):$PATH" "$PYTHON" -m pytest -n "${JOBS:-4}"
+}
+install() {
+  "$PYTHON" scripts/verify_install.py
+}
+
+case "${1:-all}" in
+  lint) lint ;;
+  test) tests ;;
+  install) install ;;
+  all) lint; tests; install ;;
+  *) echo "usage: scripts/check [lint|test|install]" >&2; exit 2 ;;
+esac
+echo "scripts/check ${1:-all}: passed"

@@ -1,0 +1,60 @@
+[build-system]
+requires = ["hatchling>=1.27"]
+build-backend = "hatchling.build"
+
+[project]
+name = "malleable"
+description = "Saved views that keep meaning what they meant: versioned column definitions, a merge gate and opt-in switching over DuckDB."
+readme = "README.md"
+license = "Apache-2.0"
+license-files = ["LICENSE"]
+requires-python = ">=3.12"
+dynamic = ["version"]
+dependencies = ["duckdb>=2.0.1,<2.1", "mcp>=2.4,<3"]
+classifiers = ["Development Status :: 3 - Alpha", "Intended Audience :: Developers", "Topic :: Database", "Typing :: Typed"]
+
+[project.optional-dependencies]
+anthropic = ["anthropic>=2.25,<3"]
+openai = ["openai>=3.76,<4"]
+
+[project.scripts]
+malleable = "malleable.cli:main"
+
+[dependency-groups]
+dev = ["anthropic==2.25.0", "duckdb==2.0.1", "mcp==2.4.1", "mypy==2.5.0", "openai==3.76.1", "pytest==9.2.0", "pytest-xdist==3.9.0", "ruff==0.17.8"]
+
+[tool.hatch.version]
+path = "src/malleable/__init__.py"
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "benchmarks", "scripts", "README.md", "CLEAN_ROOM.md"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-q"
+
+[tool.ruff]
+line-length = 160
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "C4", "SIM", "RUF"]
+ignore = ["RUF001", "RUF002", "RUF003"]  # curly quotes and dashes are meant
+
+[tool.ruff.lint.per-file-ignores]
+"tests/**" = ["E501", "E731"]
+"src/malleable/planner.py" = ["E501"]  # the prompt is one line per rule
+
+[tool.mypy]
+files = ["src", "tests", "benchmarks", "scripts"]
+python_version = "3.12"
+strict = true
+warn_unreachable = true
+disallow_any_generics = false  # DuckDB's syntax trees and the specs are plain JSON
+warn_return_any = false
+
+[[tool.mypy.overrides]]
+module = "tests.*"
+disallow_untyped_defs = false
+disallow_untyped_calls = false
+disallow_incomplete_defs = false
+check_untyped_defs = false
